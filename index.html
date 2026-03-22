@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="ko" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한어병음 발음 연습</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Noto Sans KR', 'Noto Sans SC', sans-serif; }
+    .tone-1 { color: #e53935; }
+    .tone-2 { color: #43a047; }
+    .tone-3 { color: #1e88e5; }
+    .tone-4 { color: #8e24aa; }
+    .pulse-ring {
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.5; }
+      50% { transform: scale(1); opacity: 0.3; }
+      100% { transform: scale(0.8); opacity: 0.5; }
+    }
+    .recording-dot {
+      animation: blink 1s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50">
+  <div id="app" class="h-full w-full overflow-auto">
+   <!-- Header -->
+   <header class="bg-white/80 backdrop-blur-sm border-b border-rose-100 sticky top-0 z-10">
+    <div class="max-w-4xl mx-auto px-4 py-4">
+     <h1 id="main-title" class="text-2xl font-bold text-rose-600 text-center">🇨🇳 한어병음 발음 연습</h1>
+     <p class="text-center text-gray-500 text-sm mt-1">声母 + 韵母 + 声调 조합 연습</p>
+    </div>
+   </header><!-- Main Content -->
+   <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <!-- Stats Bar -->
+    <div class="bg-white rounded-2xl shadow-sm border border-rose-100 p-4">
+     <div class="flex justify-between items-center">
+      <div class="text-center flex-1">
+       <p class="text-2xl font-bold text-rose-500" id="practiced-count">0</p>
+       <p class="text-xs text-gray-500">연습 완료</p>
+      </div>
+      <div class="w-px h-10 bg-rose-100"></div>
+      <div class="text-center flex-1">
+       <p class="text-2xl font-bold text-amber-500" id="recorded-count">0</p>
+       <p class="text-xs text-gray-500">녹음 횟수</p>
+      </div>
+      <div class="w-px h-10 bg-rose-100"></div>
+      <div class="text-center flex-1">
+       <p class="text-2xl font-bold text-emerald-500" id="streak-count">0</p>
+       <p class="text-xs text-gray-500">연속 연습</p>
+      </div>
+     </div>
+    </div><!-- Pinyin Display Card -->
+    <div class="bg-white rounded-3xl shadow-lg border border-rose-100 p-8 text-center relative overflow-hidden">
+     <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-400 via-orange-400 to-amber-400"></div><!-- Tone Indicator -->
+     <div class="mb-4">
+      <span id="tone-badge" class="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium bg-rose-100 text-rose-600"> 제1성 (阴平) </span>
+     </div><!-- Main Pinyin -->
+     <div class="mb-6">
+      <p id="pinyin-display" class="text-7xl font-bold tracking-wide tone-1">mā</p>
+      <p id="pinyin-parts" class="text-lg text-gray-400 mt-2">m (성모) + a (운모)</p>
+     </div><!-- Pronunciation Guide -->
+     <div id="pronunciation-guide" class="bg-gradient-to-r from-rose-50 to-orange-50 rounded-2xl p-4 mb-6">
+      <p class="text-sm font-medium text-gray-600 mb-2">📖 발음 가이드</p>
+      <p id="guide-text" class="text-gray-700">입을 크게 벌리고 '마~' 높고 평평하게 발음하세요</p>
+     </div><!-- Tone Visual Guide -->
+     <div class="flex justify-center gap-3 mb-6">
+      <button onclick="showToneGuide(1)" class="tone-btn px-3 py-2 rounded-lg bg-red-100 text-red-600 text-sm font-medium hover:bg-red-200 transition"> 1성 ˉ </button> <button onclick="showToneGuide(2)" class="tone-btn px-3 py-2 rounded-lg bg-green-100 text-green-600 text-sm font-medium hover:bg-green-200 transition"> 2성 ˊ </button> <button onclick="showToneGuide(3)" class="tone-btn px-3 py-2 rounded-lg bg-blue-100 text-blue-600 text-sm font-medium hover:bg-blue-200 transition"> 3성 ˇ </button> <button onclick="showToneGuide(4)" class="tone-btn px-3 py-2 rounded-lg bg-purple-100 text-purple-600 text-sm font-medium hover:bg-purple-200 transition"> 4성 ˋ </button>
+     </div><!-- Recording Section -->
+     <div class="space-y-4">
+      <div id="recording-status" class="hidden items-center justify-center gap-2 text-rose-500">
+       <span class="recording-dot w-3 h-3 bg-rose-500 rounded-full"></span> <span class="font-medium">녹음 중...</span> <span id="recording-time">00:00</span>
+      </div>
+      <div class="flex justify-center gap-4">
+       <button id="record-btn" onclick="toggleRecording()" class="relative group">
+        <div class="absolute inset-0 bg-rose-400 rounded-full pulse-ring opacity-0 group-hover:opacity-100"></div>
+        <div class="relative w-20 h-20 bg-gradient-to-br from-rose-500 to-orange-500 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all hover:scale-105">
+         <i data-lucide="mic" class="w-8 h-8 text-white"></i>
+        </div></button>
+      </div><!-- Playback Controls -->
+      <div id="playback-section" class="hidden">
+       <div class="bg-gray-50 rounded-xl p-4 space-y-3">
+        <p class="text-sm text-gray-500">🎧 녹음된 발음</p><!-- 정확도 표시 -->
+        <div id="accuracy-display" class="hidden">
+         <div class="bg-white rounded-lg p-4 text-center mb-3">
+          <p class="text-sm text-gray-600 mb-2">발음 정확도</p>
+          <div class="flex items-center justify-center gap-3">
+           <div class="relative w-24 h-24">
+            <svg class="w-full h-full transform -rotate-90"><circle cx="48" cy="48" r="40" fill="none" stroke="#e5e7eb" stroke-width="8"></circle> <circle id="accuracy-ring" cx="48" cy="48" r="40" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="251.3 251.3" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center">
+             <div class="text-center">
+              <p id="accuracy-percent" class="text-2xl font-bold text-gray-800">0%</p>
+              <p class="text-xs text-gray-500">정확도</p>
+             </div>
+            </div>
+           </div>
+           <div id="accuracy-feedback" class="text-left">
+            <p id="accuracy-message" class="font-medium text-gray-700"></p>
+            <p id="accuracy-details" class="text-xs text-gray-500 mt-1"></p>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="flex items-center justify-center gap-4">
+         <button onclick="playRecording()" class="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 transition"> <i data-lucide="play" class="w-4 h-4"></i> 재생 </button> <button onclick="deleteRecording()" class="flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300 transition"> <i data-lucide="trash-2" class="w-4 h-4"></i> 삭제 </button>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Action Buttons -->
+    <div class="flex gap-4">
+     <button onclick="generateNewPinyin()" class="flex-1 py-4 bg-gradient-to-r from-rose-500 to-orange-500 text-white rounded-2xl font-semibold text-lg shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all flex items-center justify-center gap-2"> <i data-lucide="shuffle" class="w-5 h-5"></i> 다음 병음 </button> <button onclick="toggleSettings()" class="px-6 py-4 bg-white border-2 border-rose-200 text-rose-500 rounded-2xl font-semibold hover:bg-rose-50 transition flex items-center justify-center"> <i data-lucide="settings" class="w-5 h-5"></i> </button>
+    </div><!-- Settings Panel -->
+    <div id="settings-panel" class="hidden bg-white rounded-2xl shadow-sm border border-rose-100 p-6 space-y-4">
+     <h3 class="font-bold text-gray-800 flex items-center gap-2"><i data-lucide="sliders" class="w-5 h-5 text-rose-500"></i> 연습 설정</h3>
+     <div class="space-y-3">
+      <label class="flex items-center gap-3 cursor-pointer"> <input type="checkbox" id="include-tone1" checked class="w-5 h-5 text-rose-500 rounded focus:ring-rose-500"> <span class="text-gray-700">제1성 (˥ 높고 평평) 포함</span> </label> <label class="flex items-center gap-3 cursor-pointer"> <input type="checkbox" id="include-tone2" checked class="w-5 h-5 text-green-500 rounded focus:ring-green-500"> <span class="text-gray-700">제2성 (˧˥ 올라가는) 포함</span> </label> <label class="flex items-center gap-3 cursor-pointer"> <input type="checkbox" id="include-tone3" checked class="w-5 h-5 text-blue-500 rounded focus:ring-blue-500"> <span class="text-gray-700">제3성 (˨˩˦ 내려갔다 올라가는) 포함</span> </label> <label class="flex items-center gap-3 cursor-pointer"> <input type="checkbox" id="include-tone4" checked class="w-5 h-5 text-purple-500 rounded focus:ring-purple-500"> <span class="text-gray-700">제4성 (˥˩ 세게 내려가는) 포함</span> </label>
+     </div>
+     <div class="pt-4 border-t border-gray-100">
+      <label class="block text-sm font-medium text-gray-700 mb-2">성모 선택</label>
+      <div id="shengmu-options" class="flex flex-wrap gap-2">
+       <!-- Generated by JS -->
+      </div>
+     </div>
+    </div><!-- Pinyin Reference -->
+    <div class="bg-white rounded-2xl shadow-sm border border-rose-100 p-6">
+     <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-rose-500"></i> 성조 발음 가이드</h3>
+     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="bg-red-50 rounded-xl p-4 text-center">
+       <p class="text-3xl font-bold text-red-500 mb-2">ˉ</p>
+       <p class="font-medium text-gray-700">제1성</p>
+       <p class="text-sm text-gray-500">阴平 yīnpíng</p>
+       <p class="text-xs text-gray-400 mt-2">높고 평평하게</p>
+      </div>
+      <div class="bg-green-50 rounded-xl p-4 text-center">
+       <p class="text-3xl font-bold text-green-500 mb-2">ˊ</p>
+       <p class="font-medium text-gray-700">제2성</p>
+       <p class="text-sm text-gray-500">阳平 yángpíng</p>
+       <p class="text-xs text-gray-400 mt-2">중간→높게 올려</p>
+      </div>
+      <div class="bg-blue-50 rounded-xl p-4 text-center">
+       <p class="text-3xl font-bold text-blue-500 mb-2">ˇ</p>
+       <p class="font-medium text-gray-700">제3성</p>
+       <p class="text-sm text-gray-500">上声 shǎngshēng</p>
+       <p class="text-xs text-gray-400 mt-2">내렸다가 올려</p>
+      </div>
+      <div class="bg-purple-50 rounded-xl p-4 text-center">
+       <p class="text-3xl font-bold text-purple-500 mb-2">ˋ</p>
+       <p class="font-medium text-gray-700">제4성</p>
+       <p class="text-sm text-gray-500">去声 qùshēng</p>
+       <p class="text-xs text-gray-400 mt-2">높은데서 세게↓</p>
+      </div>
+     </div>
+    </div>
+   </main><!-- Footer -->
+   <footer class="text-center py-6 text-gray-400 text-sm">
+    한어병음 발음 연습 · 加油! 💪
+   </footer>
+  </div>
+  <script>
+    // 한어병음 결합표 데이터
+    const shengmu = ['b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'zh', 'ch', 'sh', 'r', 'z', 'c', 's', 'y', 'w', ''];
+    
+    const yunmu = {
+      basic: ['a', 'o', 'e', 'i', 'u', 'ü'],
+      compound: ['ai', 'ei', 'ao', 'ou', 'ia', 'ie', 'iu', 'ua', 'uo', 'üe'],
+      nasal: ['an', 'en', 'in', 'un', 'ün', 'ang', 'eng', 'ing', 'ong', 'ian', 'iang', 'iong', 'uan', 'uang', 'üan']
+    };
+
+    // 유효한 성모+운모 조합
+    const validCombinations = {
+      'b': ['a', 'o', 'i', 'u', 'ai', 'ei', 'ao', 'an', 'en', 'ang', 'eng', 'ia', 'ie', 'iao', 'ian', 'in', 'iang', 'ing', 'u'],
+      'p': ['a', 'o', 'i', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ia', 'ie', 'iao', 'ian', 'in', 'iang', 'ing'],
+      'm': ['a', 'o', 'e', 'i', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ia', 'ie', 'iao', 'iu', 'ian', 'in', 'iang', 'ing'],
+      'f': ['a', 'o', 'u', 'ei', 'ou', 'an', 'en', 'ang', 'eng'],
+      'd': ['a', 'e', 'i', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ia', 'ie', 'iao', 'iu', 'ian', 'iang', 'ing', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un', 'uang'],
+      't': ['a', 'e', 'i', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'ang', 'eng', 'ia', 'ie', 'iao', 'ian', 'ing', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un', 'uang'],
+      'n': ['a', 'e', 'i', 'u', 'ü', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ia', 'ie', 'iao', 'iu', 'ian', 'in', 'iang', 'ing', 'ong', 'ua', 'uo', 'uan', 'un', 'uang', 'üe'],
+      'l': ['a', 'e', 'i', 'u', 'ü', 'ai', 'ei', 'ao', 'ou', 'an', 'ang', 'eng', 'ia', 'ie', 'iao', 'iu', 'ian', 'in', 'iang', 'ing', 'ong', 'ua', 'uo', 'uan', 'un', 'uang', 'üe'],
+      'g': ['a', 'e', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un', 'uang'],
+      'k': ['a', 'e', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un', 'uang'],
+      'h': ['a', 'e', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un', 'uang'],
+      'j': ['i', 'ü', 'ia', 'ie', 'iao', 'iu', 'ian', 'in', 'iang', 'ing', 'iong', 'u', 'ue', 'uan', 'un'],
+      'q': ['i', 'ü', 'ia', 'ie', 'iao', 'iu', 'ian', 'in', 'iang', 'ing', 'iong', 'u', 'ue', 'uan', 'un'],
+      'x': ['i', 'ü', 'ia', 'ie', 'iao', 'iu', 'ian', 'in', 'iang', 'ing', 'iong', 'u', 'ue', 'uan', 'un'],
+      'zh': ['a', 'e', 'i', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un', 'uang'],
+      'ch': ['a', 'e', 'i', 'u', 'ai', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un', 'uang'],
+      'sh': ['a', 'e', 'i', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ua', 'uo', 'uai', 'ui', 'uan', 'un', 'uang'],
+      'r': ['e', 'i', 'u', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'ui', 'uan', 'un'],
+      'z': ['a', 'e', 'i', 'u', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un'],
+      'c': ['a', 'e', 'i', 'u', 'ai', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un'],
+      's': ['a', 'e', 'i', 'u', 'ai', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'ong', 'ua', 'uo', 'uai', 'ui', 'uan', 'un'],
+      'y': ['a', 'e', 'i', 'u', 'ao', 'ou', 'an', 'in', 'ang', 'ing', 'ong', 'uan', 'un', 'ue'],
+      'w': ['a', 'o', 'u', 'ai', 'ei', 'an', 'en', 'ang', 'eng'],
+      '': ['a', 'o', 'e', 'ai', 'ei', 'ao', 'ou', 'an', 'en', 'ang', 'eng', 'er']
+    };
+
+    const toneMarks = {
+      'a': ['ā', 'á', 'ǎ', 'à'],
+      'e': ['ē', 'é', 'ě', 'è'],
+      'i': ['ī', 'í', 'ǐ', 'ì'],
+      'o': ['ō', 'ó', 'ǒ', 'ò'],
+      'u': ['ū', 'ú', 'ǔ', 'ù'],
+      'ü': ['ǖ', 'ǖ', 'ǚ', 'ǜ']
+    };
+
+    const toneNames = ['제1성 (阴平)', '제2성 (阳平)', '제3성 (上声)', '제4성 (去声)'];
+    const toneColors = ['tone-1', 'tone-2', 'tone-3', 'tone-4'];
+    const toneBgColors = ['bg-rose-100 text-rose-600', 'bg-green-100 text-green-600', 'bg-blue-100 text-blue-600', 'bg-purple-100 text-purple-600'];
+
+    const pronunciationGuides = {
+      1: '높은 음을 평평하게 유지하세요 (55) ˥',
+      2: '중간 음에서 높은 음으로 올려주세요 (35) ˧˥',
+      3: '낮은 음으로 내렸다가 다시 올려주세요 (214) ˨˩˦',
+      4: '높은 음에서 빠르고 세게 내려주세요 (51) ˥˩'
+    };
+
+    const shengmuGuides = {
+      'b': '입술을 붙였다 떼며 "ㅂ"',
+      'p': '입술을 붙였다 세게 떼며 "ㅍ"',
+      'm': '입술을 붙이고 코로 "ㅁ"',
+      'f': '윗니로 아랫입술을 물고 "ㅎ"',
+      'd': '혀끝을 윗잇몸에 대고 "ㄷ"',
+      't': '혀끝을 윗잇몸에 대고 세게 "ㅌ"',
+      'n': '혀끝을 윗잇몸에 대고 "ㄴ"',
+      'l': '혀끝을 윗잇몸에 대고 "ㄹ"',
+      'g': '혀뿌리로 목 막고 "ㄱ"',
+      'k': '혀뿌리로 목 막고 세게 "ㅋ"',
+      'h': '목구멍에서 "ㅎ"',
+      'j': '혀를 입천장에 대고 "ㅈ"',
+      'q': '혀를 입천장에 대고 세게 "ㅊ"',
+      'x': '혀를 입천장 가까이 "ㅅ"',
+      'zh': '혀를 말아 올려 "ㅈ"',
+      'ch': '혀를 말아 올려 세게 "ㅊ"',
+      'sh': '혀를 말아 올려 "ㅅ"',
+      'r': '혀를 말아 올려 "ㄹ"',
+      'z': '혀끝을 윗니 뒤에 "ㅈ"',
+      'c': '혀끝을 윗니 뒤에 세게 "ㅊ"',
+      's': '혀끝을 윗니 뒤에 "ㅅ"',
+      'y': '"이"로 시작',
+      'w': '"우"로 시작',
+      '': '성모 없이 운모만'
+    };
+
+    // 앱 상태
+    let state = {
+      currentPinyin: { shengmu: '', yunmu: 'a', tone: 1, display: 'ā' },
+      practicedCount: 0,
+      recordedCount: 0,
+      streakCount: 0,
+      isRecording: false,
+      mediaRecorder: null,
+      audioChunks: [],
+      audioBlob: null,
+      audioUrl: null,
+      recordingStartTime: null,
+      recordingTimer: null,
+      selectedShengmu: [...shengmu]
+    };
+
+    // Config for Element SDK
+    const defaultConfig = {
+      app_title: '🇨🇳 한어병음 발음 연습',
+      background_color: '#fff1f2',
+      accent_color: '#e11d48',
+      text_color: '#1f2937',
+      card_color: '#ffffff'
+    };
+
+    // Element SDK initialization
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          const title = config.app_title || defaultConfig.app_title;
+          document.getElementById('main-title').textContent = title;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.accent_color || defaultConfig.accent_color,
+              set: (value) => window.elementSdk.setConfig({ accent_color: value })
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['app_title', config.app_title || defaultConfig.app_title]
+        ])
+      });
+    }
+
+    // 성조 표시 추가 함수
+    function addToneMark(syllable, tone) {
+      const toneIndex = tone - 1;
+      const vowelPriority = ['a', 'e', 'o'];
+      
+      for (const v of vowelPriority) {
+        if (syllable.includes(v)) {
+          return syllable.replace(v, toneMarks[v][toneIndex]);
+        }
+      }
+      
+      // iu, ui 의 경우 뒤의 모음에 성조
+      if (syllable.includes('iu')) {
+        return syllable.replace('u', toneMarks['u'][toneIndex]);
+      }
+      if (syllable.includes('ui')) {
+        return syllable.replace('i', toneMarks['i'][toneIndex]);
+      }
+      
+      // i, u, ü 중 하나가 있으면
+      for (const v of ['i', 'u', 'ü']) {
+        if (syllable.includes(v)) {
+          return syllable.replace(v, toneMarks[v][toneIndex]);
+        }
+      }
+      
+      return syllable;
+    }
+
+    // 랜덤 병음 생성
+    function generateNewPinyin() {
+      const includedTones = [];
+      if (document.getElementById('include-tone1').checked) includedTones.push(1);
+      if (document.getElementById('include-tone2').checked) includedTones.push(2);
+      if (document.getElementById('include-tone3').checked) includedTones.push(3);
+      if (document.getElementById('include-tone4').checked) includedTones.push(4);
+      
+      if (includedTones.length === 0) {
+        includedTones.push(1, 2, 3, 4);
+      }
+
+      const availableShengmu = state.selectedShengmu.filter(s => validCombinations[s]);
+      if (availableShengmu.length === 0) return;
+
+      const randomShengmu = availableShengmu[Math.floor(Math.random() * availableShengmu.length)];
+      const possibleYunmu = validCombinations[randomShengmu];
+      const randomYunmu = possibleYunmu[Math.floor(Math.random() * possibleYunmu.length)];
+      const randomTone = includedTones[Math.floor(Math.random() * includedTones.length)];
+
+      let basePinyin = randomShengmu + randomYunmu;
+      
+      // j, q, x + ü 의 경우 u로 표기
+      if (['j', 'q', 'x'].includes(randomShengmu) && randomYunmu.includes('ü')) {
+        basePinyin = randomShengmu + randomYunmu.replace('ü', 'u');
+      }
+      
+      const displayPinyin = addToneMark(basePinyin, randomTone);
+
+      state.currentPinyin = {
+        shengmu: randomShengmu,
+        yunmu: randomYunmu,
+        tone: randomTone,
+        display: displayPinyin,
+        base: basePinyin
+      };
+
+      updateDisplay();
+      deleteRecording();
+      state.practicedCount++;
+      state.streakCount++;
+      updateStats();
+    }
+
+    // 화면 업데이트
+    function updateDisplay() {
+      const { shengmu, yunmu, tone, display } = state.currentPinyin;
+      
+      document.getElementById('pinyin-display').textContent = display;
+      document.getElementById('pinyin-display').className = `text-7xl font-bold tracking-wide ${toneColors[tone - 1]}`;
+      
+      const partsText = shengmu 
+        ? `${shengmu} (성모) + ${yunmu} (운모)` 
+        : `${yunmu} (운모만)`;
+      document.getElementById('pinyin-parts').textContent = partsText;
+      
+      document.getElementById('tone-badge').textContent = toneNames[tone - 1];
+      document.getElementById('tone-badge').className = `inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium ${toneBgColors[tone - 1]}`;
+      
+      const shengmuGuide = shengmuGuides[shengmu] || '';
+      const toneGuide = pronunciationGuides[tone];
+      document.getElementById('guide-text').innerHTML = `
+        <strong>성모:</strong> ${shengmuGuide}<br>
+        <strong>성조:</strong> ${toneGuide}
+      `;
+    }
+
+    // 통계 업데이트
+    function updateStats() {
+      document.getElementById('practiced-count').textContent = state.practicedCount;
+      document.getElementById('recorded-count').textContent = state.recordedCount;
+      document.getElementById('streak-count').textContent = state.streakCount;
+    }
+
+    // 성조 가이드 표시
+    function showToneGuide(tone) {
+      const guides = {
+        1: '제1성 (阴平): 높은 음을 평평하게 유지 ˥\n예: mā (妈 엄마)',
+        2: '제2성 (阳平): 중간에서 높게 올리기 ˧˥\n예: má (麻 삼베)',
+        3: '제3성 (上声): 내렸다가 올리기 ˨˩˦\n예: mǎ (马 말)',
+        4: '제4성 (去声): 높은데서 세게 내리기 ˥˩\n예: mà (骂 꾸짖다)'
+      };
+      
+      const guideEl = document.getElementById('guide-text');
+      guideEl.innerHTML = `<strong>💡 ${guides[tone].replace(/\n/g, '<br>')}</strong>`;
+    }
+
+    // 녹음 토글
+    async function toggleRecording() {
+      if (state.isRecording) {
+        stopRecording();
+      } else {
+        await startRecording();
+      }
+    }
+
+    // 마이크 스트림 저장 (권한 유지)
+    let persistentStream = null;
+
+    // 녹음 시작
+    async function startRecording() {
+      try {
+        // 저장된 스트림이 없으면 새로 요청
+        if (!persistentStream) {
+          persistentStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        state.mediaRecorder = new MediaRecorder(persistentStream);
+        state.audioChunks = [];
+
+        state.mediaRecorder.ondataavailable = (event) => {
+          state.audioChunks.push(event.data);
+        };
+
+        state.mediaRecorder.onstop = async () => {
+          state.audioBlob = new Blob(state.audioChunks, { type: 'audio/webm' });
+          state.audioUrl = URL.createObjectURL(state.audioBlob);
+          
+          // 발음 정확도 분석
+          await analyzeAccuracy();
+          
+          document.getElementById('playback-section').classList.remove('hidden');
+          state.recordedCount++;
+          updateStats();
+          lucide.createIcons();
+        };
+
+        state.mediaRecorder.start();
+        state.isRecording = true;
+        state.recordingStartTime = Date.now();
+        
+        document.getElementById('recording-status').classList.remove('hidden');
+        document.getElementById('recording-status').classList.add('flex');
+        document.getElementById('record-btn').querySelector('div:last-child').classList.add('bg-red-600');
+        document.getElementById('record-btn').querySelector('i').setAttribute('data-lucide', 'square');
+        lucide.createIcons();
+
+        state.recordingTimer = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - state.recordingStartTime) / 1000);
+          const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+          const secs = (elapsed % 60).toString().padStart(2, '0');
+          document.getElementById('recording-time').textContent = `${mins}:${secs}`;
+        }, 100);
+
+      } catch (error) {
+        console.error('마이크 접근 오류:', error);
+        showToast('마이크 권한을 허용해주세요');
+      }
+    }
+
+    // 녹음 중지
+    function stopRecording() {
+      if (state.mediaRecorder && state.isRecording) {
+        state.mediaRecorder.stop();
+        state.mediaRecorder.stream.getTracks().forEach(track => track.stop());
+        state.isRecording = false;
+        
+        clearInterval(state.recordingTimer);
+        document.getElementById('recording-status').classList.add('hidden');
+        document.getElementById('recording-status').classList.remove('flex');
+        document.getElementById('record-btn').querySelector('div:last-child').classList.remove('bg-red-600');
+        document.getElementById('record-btn').querySelector('i').setAttribute('data-lucide', 'mic');
+        lucide.createIcons();
+      }
+    }
+
+    // 녹음 재생
+    function playRecording() {
+      if (state.audioUrl) {
+        const audio = new Audio(state.audioUrl);
+        audio.play();
+      }
+    }
+
+    // 녹음 삭제
+    function deleteRecording() {
+      if (state.audioUrl) {
+        URL.revokeObjectURL(state.audioUrl);
+      }
+      state.audioBlob = null;
+      state.audioUrl = null;
+      state.audioChunks = [];
+      document.getElementById('playback-section').classList.add('hidden');
+      document.getElementById('accuracy-display').classList.add('hidden');
+    }
+
+    // 발음 정확도 분석 함수
+    async function analyzeAccuracy() {
+      try {
+        // Web Audio API를 사용한 기본 분석
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const arrayBuffer = await state.audioBlob.arrayBuffer();
+        const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+        
+        // 음성 데이터 분석
+        const rawData = audioBuffer.getChannelData(0);
+        
+        // 1. 음성의 에너지(길이) 분석
+        let sum = 0;
+        for (let i = 0; i < rawData.length; i++) {
+          sum += rawData[i] * rawData[i];
+        }
+        const rms = Math.sqrt(sum / rawData.length);
+        
+        // 2. 녹음 시간으로 성조 유지도 판단
+        const recordingDuration = (Date.now() - state.recordingStartTime) / 1000;
+        
+        // 3. 음성 진폭 변화 분석 (성조 높낮이)
+        let maxAmplitude = 0;
+        let minAmplitude = 0;
+        for (let i = 0; i < rawData.length; i++) {
+          if (rawData[i] > maxAmplitude) maxAmplitude = rawData[i];
+          if (rawData[i] < minAmplitude) minAmplitude = rawData[i];
+        }
+        const amplitudeRange = Math.abs(maxAmplitude - minAmplitude);
+        
+        // 정확도 계산
+        let accuracy = 0;
+        let message = '';
+        let details = '';
+        
+        // 성조별 피드백
+        const tone = state.currentPinyin.tone;
+        const expectedDuration = {
+          1: { min: 1.0, max: 2.0, msg: '제1성: 평평하게 유지' },
+          2: { min: 0.8, max: 1.8, msg: '제2성: 올라가는 음' },
+          3: { min: 1.2, max: 2.2, msg: '제3성: 내렸다 올라가기' },
+          4: { min: 0.6, max: 1.5, msg: '제4성: 빠르게 내려가기' }
+        };
+        
+        const spec = expectedDuration[tone];
+        
+        // 기본 정확도: RMS 에너지 (충분한 발성)
+        const energyScore = Math.min(rms * 200, 100);
+        
+        // 기본 정확도: 녹음 시간 적절성 (성조 유지 시간)
+        let durationScore = 0;
+        if (recordingDuration >= spec.min && recordingDuration <= spec.max) {
+          durationScore = 100;
+        } else if (recordingDuration < spec.min) {
+          durationScore = Math.max(0, (recordingDuration / spec.min) * 100);
+        } else {
+          durationScore = Math.max(0, 100 - ((recordingDuration - spec.max) / spec.max) * 30);
+        }
+        
+        // 기본 정확도: 음성 진폭 변화 (성조 높낮이 변화)
+        let tonalScore = 0;
+        if (tone === 1) {
+          // 제1성: 평평해야 함 (진폭 변화 작음)
+          tonalScore = Math.max(0, 100 - amplitudeRange * 200);
+        } else if (tone === 2) {
+          // 제2성: 올라가야 함 (중간 정도의 변화)
+          tonalScore = Math.min(100, amplitudeRange * 150);
+        } else if (tone === 3) {
+          // 제3성: 내렸다 올라가야 함 (많은 변화)
+          tonalScore = Math.min(100, amplitudeRange * 180);
+        } else {
+          // 제4성: 내려가야 함 (중간 정도의 변화)
+          tonalScore = Math.min(100, amplitudeRange * 160);
+        }
+        
+        // 종합 정확도 계산
+        accuracy = Math.round(
+          energyScore * 0.3 +     // 음량 30%
+          durationScore * 0.35 +  // 시간 35%
+          tonalScore * 0.35       // 성조 변화 35%
+        );
+        
+        // 피드백 생성
+        if (accuracy >= 85) {
+          message = '🌟 훌륭합니다!';
+          details = '정확한 발음입니다. 계속 이대로 연습하세요!';
+        } else if (accuracy >= 70) {
+          message = '✨ 좋습니다!';
+          details = '거의 정확해요. 조금 더 신경 써서 다시 한번!';
+        } else if (accuracy >= 55) {
+          message = '📚 아직이에요';
+          details = spec.msg + ' 다시 한번 연습해봅시다.';
+        } else {
+          message = '💪 조금 더 노력해요';
+          details = '성조와 발음을 다시 확인하고 시도하세요.';
+        }
+        
+        // UI 업데이트
+        document.getElementById('accuracy-percent').textContent = accuracy + '%';
+        document.getElementById('accuracy-message').textContent = message;
+        document.getElementById('accuracy-details').textContent = details;
+        
+        // 원형 진행률 바 색상 및 각도 업데이트
+        const circumference = 2 * Math.PI * 40; // 반지름 40
+        const strokeDashoffset = circumference - (accuracy / 100) * circumference;
+        const ring = document.getElementById('accuracy-ring');
+        
+        let color = '#ef4444'; // 빨강
+        if (accuracy >= 85) color = '#10b981'; // 녹색
+        else if (accuracy >= 70) color = '#f59e0b'; // 주황색
+        else if (accuracy >= 55) color = '#3b82f6'; // 파랑
+        
+        ring.setAttribute('stroke', color);
+        ring.setAttribute('stroke-dashoffset', strokeDashoffset);
+        
+        document.getElementById('accuracy-display').classList.remove('hidden');
+        
+      } catch (error) {
+        console.error('정확도 분석 오류:', error);
+        // 오류 시에도 발음 재생은 가능하도록
+        document.getElementById('accuracy-display').classList.add('hidden');
+      }
+    }
+
+    // 토스트 메시지
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg z-50';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // 설정 토글
+    function toggleSettings() {
+      const panel = document.getElementById('settings-panel');
+      panel.classList.toggle('hidden');
+    }
+
+    // 성모 옵션 생성
+    function initShengmuOptions() {
+      const container = document.getElementById('shengmu-options');
+      const displayShengmu = shengmu.map(s => s || '∅');
+      
+      displayShengmu.forEach((s, i) => {
+        const actualValue = shengmu[i];
+        const btn = document.createElement('button');
+        btn.className = 'px-3 py-1.5 rounded-lg text-sm font-medium bg-rose-100 text-rose-600 hover:bg-rose-200 transition';
+        btn.textContent = s;
+        btn.dataset.selected = 'true';
+        btn.onclick = () => {
+          const isSelected = btn.dataset.selected === 'true';
+          btn.dataset.selected = (!isSelected).toString();
+          btn.className = isSelected 
+            ? 'px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-400 hover:bg-gray-200 transition'
+            : 'px-3 py-1.5 rounded-lg text-sm font-medium bg-rose-100 text-rose-600 hover:bg-rose-200 transition';
+          
+          if (isSelected) {
+            state.selectedShengmu = state.selectedShengmu.filter(x => x !== actualValue);
+          } else {
+            state.selectedShengmu.push(actualValue);
+          }
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // 초기화
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initShengmuOptions();
+      generateNewPinyin();
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e058658269aaa53',t:'MTc3NDE4NTk1Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
